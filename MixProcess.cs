@@ -36,6 +36,8 @@ namespace DB_MixPage
         public string MixingOut = "Mixing Out";
         public int countdown = 30;
         public int countdownp2 = 30;
+        private DateTime? manualFinish1;
+        private DateTime? manualFinish2;
         public MixProcess()
         {
             InitializeComponent();
@@ -48,6 +50,110 @@ namespace DB_MixPage
         private bool IsPortDisabled(string portName)
         {
             return string.Equals(portName, "DISABLE", StringComparison.OrdinalIgnoreCase);
+        }
+
+        // Manual operation tracks actual independently operated mixing, not production transactions.
+        private void StartManualMix(bool second)
+        {
+            string duration = second ? data.totalp2 : data.total;
+            string operatorNo = second ? lab_OpNop2.Text : lab_OpNo.Text;
+            int lots = second ? qrLoopCountp2 : qrLoopCount;
+            TextBox startTime = second ? txt_starttimemixp2 : txt_starttimemix;
+            if (lots < 1 || string.IsNullOrWhiteSpace(operatorNo) ||
+                (duration != "15" && duration != "60") || startTime.Text != "")
+            {
+                MessageBox.Show("Validate the material and operator and resolve any existing mix first.");
+                return;
+            }
+
+            if (MessageBox.Show("Confirm that an approved independent mixer is physically running at the required setting. This timer is local only; no production mixing record will be saved.",
+                "Manual mixing", MessageBoxButtons.YesNo, MessageBoxIcon.Warning, MessageBoxDefaultButton.Button2) != DialogResult.Yes)
+            {
+                return;
+            }
+
+            DateTime start = DateTime.Now;
+            DateTime finish = start.AddMinutes(int.Parse(duration));
+            ProgressBar progress = second ? progressBar2 : ProgressBar1;
+            progress.Value = 0;
+            progress.Maximum = int.Parse(duration) * 60;
+            startTime.Text = start.ToString();
+            (second ? txt_finishtimemixp2 : txt_finishtimemix).Text = finish.ToString();
+            (second ? lbcomportChk2 : lbcomportChk).Text = "Manual - USB off";
+            (second ? pic_StartMixp2 : pic_StartMix).Enabled = false;
+            (second ? pic_EndMixp2 : pic_EndMix).Enabled = false;
+            (second ? txt_QRinputp2 : txt_QRinput).Enabled = false;
+            (second ? txt_OPinputp2 : txt_OPinput).Enabled = false;
+            (second ? btn_clearallp2 : btn_clearall).Enabled = false;
+
+            if (second)
+            {
+                manualFinish2 = finish;
+                g.SaveLog2("MANUAL START - operator confirmed independent mixer; local only [" + operatorNo + "]");
+                timer2.Start();
+            }
+            else
+            {
+                manualFinish1 = finish;
+                g.SaveLog("MANUAL START - operator confirmed independent mixer; local only [" + operatorNo + "]");
+                timer1.Start();
+            }
+            UpdateManualMixTimer(second);
+        }
+
+        // Use elapsed wall-clock time; the countdown cannot verify actual mixer operation.
+        private void UpdateManualMixTimer(bool second)
+        {
+            DateTime? finish = second ? manualFinish2 : manualFinish1;
+            if (!finish.HasValue) return;
+
+            ProgressBar progress = second ? progressBar2 : ProgressBar1;
+            int remaining = Math.Max(0, (int)Math.Ceiling((finish.Value - DateTime.Now).TotalSeconds));
+            progress.Value = Math.Max(0, progress.Maximum - Math.Min(progress.Maximum, remaining));
+            (second ? lab_coutdownp2 : lab_coutdown).Text = (remaining / 60).ToString("00") + ":" + (remaining % 60).ToString("00");
+
+            if (remaining == 0)
+            {
+                (second ? timer2 : timer1).Stop();
+                (second ? lbcomportChk2 : lbcomportChk).Text = "Manual - verify";
+                (second ? pic_EndMixp2 : pic_EndMix).Enabled = true;
+                (second ? pic_EndMixp2 : pic_EndMix).Image = Properties.Resources.EndRed;
+            }
+        }
+
+        private void EndManualMix(bool second)
+        {
+            DateTime? finish = second ? manualFinish2 : manualFinish1;
+            if (!finish.HasValue || DateTime.Now < finish.Value)
+            {
+                MessageBox.Show("No completed manual timer is available.");
+                return;
+            }
+
+            // A timer alone is not evidence that paste was physically mixed.
+            if (MessageBox.Show("Confirm the paste was physically mixed for the required duration and verified under the approved manual procedure. No production record will be saved.",
+                "Manual mixing verification", MessageBoxButtons.YesNo, MessageBoxIcon.Warning, MessageBoxDefaultButton.Button2) != DialogResult.Yes)
+            {
+                return;
+            }
+
+            if (second)
+            {
+                g.SaveLog2("MANUAL END - operator confirmed physical mixing; local only [" + lab_OpNop2.Text + "]");
+                manualFinish2 = null;
+                clearAllp2();
+                lbcomportChk2.Text = "Port2 Disabled";
+            }
+            else
+            {
+                g.SaveLog("MANUAL END - operator confirmed physical mixing; local only [" + lab_OpNo.Text + "]");
+                manualFinish1 = null;
+                clearAll();
+                lbcomportChk.Text = "Port1 Disabled";
+            }
+            (second ? txt_QRinputp2 : txt_QRinput).Enabled = true;
+            (second ? txt_OPinputp2 : txt_OPinput).Enabled = true;
+            (second ? txt_QRinputp2 : txt_QRinput).Focus();
         }
 
         private void WriteSerialPort(SerialPort serialPort, string portName, params string[] values)
@@ -1856,8 +1962,8 @@ namespace DB_MixPage
                                     data.opidinput = rd.GetValue(0).ToString();
                                     lab_OpNo.Text = data.opidinput;
                                     g.SaveLog(Properties.Settings.Default.MCNo + " INPUT OP NO [" + data.opidinput + "]");
-                                    // A material lookup does not authorize mixing without hardware.
-                                    pic_StartMix.Enabled = !IsPortDisabled(Properties.Settings.Default.USBPort1);
+                                    // The Start handler selects manual tracking when USB is disabled.
+                                    pic_StartMix.Enabled = true;
                                     WriteSerialPort(serialPort1, Properties.Settings.Default.USBPort1, "9", "1", "4");
                                 }
                                 else
@@ -1902,10 +2008,10 @@ namespace DB_MixPage
 
         private void pic_StartMix_Click(object sender, EventArgs e)
         {
-            // Do not create or complete a mixing record while the machine port is disabled.
+            // Manual tracking never enters the production database path.
             if (IsPortDisabled(Properties.Settings.Default.USBPort1))
             {
-                MessageBox.Show("Machine port is disabled. Mixing is unavailable.", "DBMix", MessageBoxButtons.OK, MessageBoxIcon.Information);
+                StartManualMix(false);
                 return;
             }
 
@@ -2804,10 +2910,10 @@ namespace DB_MixPage
 
         private void pic_EndMix_Click(object sender, EventArgs e)
         {
-            // Do not create or complete a mixing record while the machine port is disabled.
-            if (IsPortDisabled(Properties.Settings.Default.USBPort1))
+            // Manual tracking never enters the production database path.
+            if (manualFinish1.HasValue || IsPortDisabled(Properties.Settings.Default.USBPort1))
             {
-                MessageBox.Show("Machine port is disabled. Mixing is unavailable.", "DBMix", MessageBoxButtons.OK, MessageBoxIcon.Information);
+                EndManualMix(false);
                 return;
             }
 
@@ -2886,11 +2992,14 @@ namespace DB_MixPage
 
         private void MixProcess_FormClosing(object sender, FormClosingEventArgs e)
         {
-            if (!string.IsNullOrEmpty(txt_starttimemix.Text) && !string.IsNullOrEmpty(txt_finishtimemix.Text))
+            // Manual sessions are local only and must not be restored as production mixing.
+            if (manualFinish1.HasValue) g.SaveLog("MANUAL SESSION CLOSED WITHOUT COMPLETION");
+            if (manualFinish2.HasValue) g.SaveLog2("MANUAL SESSION CLOSED WITHOUT COMPLETION");
+            if (!manualFinish1.HasValue && !string.IsNullOrEmpty(txt_starttimemix.Text) && !string.IsNullOrEmpty(txt_finishtimemix.Text))
             {
                 g.WriteXML(Properties.Settings.Default.MCNo, data);
             }
-            if (!string.IsNullOrEmpty(txt_starttimemixp2.Text) && !string.IsNullOrEmpty(txt_finishtimemixp2.Text))
+            if (!manualFinish2.HasValue && !string.IsNullOrEmpty(txt_starttimemixp2.Text) && !string.IsNullOrEmpty(txt_finishtimemixp2.Text))
             {
                 g.WriteXML2(Properties.Settings.Default.MCNop2, data);
             }
@@ -3770,8 +3879,8 @@ namespace DB_MixPage
                                     data.opidinputp2 = rd.GetValue(0).ToString();
                                     lab_OpNop2.Text = data.opidinputp2;
                                     g.SaveLog2(Properties.Settings.Default.MCNop2 + " INPUT OP NO [" + data.opidinputp2 + "]");
-                                    // A material lookup does not authorize mixing without hardware.
-                                    pic_StartMixp2.Enabled = !IsPortDisabled(Properties.Settings.Default.USBPort2);
+                                    // The Start handler selects manual tracking when USB is disabled.
+                                    pic_StartMixp2.Enabled = true;
                                     //serialPort2.Write("9");
                                     //serialPort2.Write("1");
                                     //serialPort2.Write("4");
@@ -3825,6 +3934,12 @@ namespace DB_MixPage
 
         private void timer1_Tick(object sender, EventArgs e)
         {
+            if (manualFinish1.HasValue)
+            {
+                UpdateManualMixTimer(false);
+                return;
+            }
+
             counter--;
             this.ProgressBar1.Increment(1);
             ProgressBar1.Maximum = 900;
@@ -3883,6 +3998,12 @@ namespace DB_MixPage
 
         private void timer2_Tick(object sender, EventArgs e)
         {
+            if (manualFinish2.HasValue)
+            {
+                UpdateManualMixTimer(true);
+                return;
+            }
+
             if (data.totalp2 == data.totalmin15)
             {
                 counterp2--;
@@ -3973,10 +4094,10 @@ namespace DB_MixPage
 
         private void pic_StartMixp2_Click(object sender, EventArgs e)
         {
-            // Do not create or complete a mixing record while the machine port is disabled.
+            // Manual tracking never enters the production database path.
             if (IsPortDisabled(Properties.Settings.Default.USBPort2))
             {
-                MessageBox.Show("Machine port is disabled. Mixing is unavailable.", "DBMix", MessageBoxButtons.OK, MessageBoxIcon.Information);
+                StartManualMix(true);
                 return;
             }
 
@@ -4873,10 +4994,10 @@ namespace DB_MixPage
 
         private void pic_EndMixp2_Click(object sender, EventArgs e)
         {
-            // Do not create or complete a mixing record while the machine port is disabled.
-            if (IsPortDisabled(Properties.Settings.Default.USBPort2))
+            // Manual tracking never enters the production database path.
+            if (manualFinish2.HasValue || IsPortDisabled(Properties.Settings.Default.USBPort2))
             {
-                MessageBox.Show("Machine port is disabled. Mixing is unavailable.", "DBMix", MessageBoxButtons.OK, MessageBoxIcon.Information);
+                EndManualMix(true);
                 return;
             }
 
