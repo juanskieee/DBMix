@@ -50,6 +50,51 @@ namespace DB_MixPage
             return string.Equals(portName, "DISABLE", StringComparison.OrdinalIgnoreCase);
         }
 
+        // Keep the hardware-free demo separate from production data and machine commands.
+        private void ShowMixingDemo()
+        {
+            using (Form demo = new Form())
+            using (System.Windows.Forms.Timer demoTimer = new System.Windows.Forms.Timer())
+            {
+                demo.Text = "SIMULATION ONLY - DBMix";
+                demo.ClientSize = new Size(390, 120);
+                demo.StartPosition = FormStartPosition.CenterParent;
+                demo.FormBorderStyle = FormBorderStyle.FixedDialog;
+                demo.MaximizeBox = false;
+                demo.MinimizeBox = false;
+
+                Label status = new Label
+                {
+                    Text = "Simulating mixing (no physical paste mixed)...",
+                    Location = new Point(15, 15),
+                    Size = new Size(360, 40)
+                };
+                ProgressBar progress = new ProgressBar
+                {
+                    Location = new Point(15, 65),
+                    Size = new Size(360, 25),
+                    Maximum = 5
+                };
+                demo.Controls.Add(status);
+                demo.Controls.Add(progress);
+
+                // Demo timer only updates this dialog, never the production mixing state.
+                demoTimer.Interval = 1000;
+                demoTimer.Tick += (sender, e) =>
+                {
+                    progress.Value++;
+                    if (progress.Value == progress.Maximum)
+                    {
+                        demoTimer.Stop();
+                        status.Text = "Demo complete. No paste mixed or production result saved.";
+                    }
+                };
+                demo.Shown += (sender, e) => demoTimer.Start();
+                demo.ShowDialog(this);
+                demoTimer.Stop();
+            }
+        }
+
         private void WriteSerialPort(SerialPort serialPort, string portName, params string[] values)
         {
             if (IsPortDisabled(portName) || !serialPort.IsOpen)
@@ -1016,6 +1061,18 @@ namespace DB_MixPage
             TextBox tbx = (TextBox)sender;
             if (e.KeyCode == Keys.Enter)
             {
+                // A disabled port allows a standalone demo, not an actual production scan.
+                if (IsPortDisabled(Properties.Settings.Default.USBPort1))
+                {
+                    e.SuppressKeyPress = true;
+                    if (!string.IsNullOrWhiteSpace(tbx.Text))
+                    {
+                        tbx.Clear();
+                        ShowMixingDemo();
+                    }
+                    return;
+                }
+
                 //เปิด คืนด้วย
                 if (lbcomportChk.Text == "Connected Port1" & lb_Mixlog01.Text != "")
                 {
@@ -2918,6 +2975,18 @@ namespace DB_MixPage
             TextBox tbx = (TextBox)sender;
             if (e.KeyCode == Keys.Enter)
             {
+                // A disabled port allows a standalone demo, not an actual production scan.
+                if (IsPortDisabled(Properties.Settings.Default.USBPort2))
+                {
+                    e.SuppressKeyPress = true;
+                    if (!string.IsNullOrWhiteSpace(tbx.Text))
+                    {
+                        tbx.Clear();
+                        ShowMixingDemo();
+                    }
+                    return;
+                }
+
                 if (lbcomportChk2.Text == "Connected Port2" & lb_Mixlog02.Text != "")
                 {
                     if (qrLoopCountp2 < 30)
