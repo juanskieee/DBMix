@@ -1016,15 +1016,9 @@ namespace DB_MixPage
             TextBox tbx = (TextBox)sender;
             if (e.KeyCode == Keys.Enter)
             {
-                // An intentionally disabled port is not a connection error.
-                if (IsPortDisabled(Properties.Settings.Default.USBPort1))
-                {
-                    e.SuppressKeyPress = true;
-                    return;
-                }
-
-                //เปิด คืนด้วย
-                if (lbcomportChk.Text == "Connected Port1" & lb_Mixlog01.Text != "")
+                // Allow material lookup with the port disabled, without starting a mix.
+                if (IsPortDisabled(Properties.Settings.Default.USBPort1) ||
+                    (lbcomportChk.Text == "Connected Port1" & lb_Mixlog01.Text != ""))
                 {
 
                     if (qrLoopCount < 30)
@@ -1862,7 +1856,8 @@ namespace DB_MixPage
                                     data.opidinput = rd.GetValue(0).ToString();
                                     lab_OpNo.Text = data.opidinput;
                                     g.SaveLog(Properties.Settings.Default.MCNo + " INPUT OP NO [" + data.opidinput + "]");
-                                    pic_StartMix.Enabled = true;
+                                    // A material lookup does not authorize mixing without hardware.
+                                    pic_StartMix.Enabled = !IsPortDisabled(Properties.Settings.Default.USBPort1);
                                     WriteSerialPort(serialPort1, Properties.Settings.Default.USBPort1, "9", "1", "4");
                                 }
                                 else
@@ -1907,6 +1902,13 @@ namespace DB_MixPage
 
         private void pic_StartMix_Click(object sender, EventArgs e)
         {
+            // Do not create or complete a mixing record while the machine port is disabled.
+            if (IsPortDisabled(Properties.Settings.Default.USBPort1))
+            {
+                MessageBox.Show("Machine port is disabled. Mixing is unavailable.", "DBMix", MessageBoxButtons.OK, MessageBoxIcon.Information);
+                return;
+            }
+
             pic_StartMix.Enabled = false;
             pic_StartMix.Image = Properties.Resources.StartGray;
             pic_StartMix.Image = Properties.Resources.StartGreen;
@@ -2802,6 +2804,13 @@ namespace DB_MixPage
 
         private void pic_EndMix_Click(object sender, EventArgs e)
         {
+            // Do not create or complete a mixing record while the machine port is disabled.
+            if (IsPortDisabled(Properties.Settings.Default.USBPort1))
+            {
+                MessageBox.Show("Machine port is disabled. Mixing is unavailable.", "DBMix", MessageBoxButtons.OK, MessageBoxIcon.Information);
+                return;
+            }
+
             using (SqlConnection con = new SqlConnection(Properties.Settings.Default.DBxDBConnectionString))
             {
                 try
@@ -2925,14 +2934,9 @@ namespace DB_MixPage
             TextBox tbx = (TextBox)sender;
             if (e.KeyCode == Keys.Enter)
             {
-                // An intentionally disabled port is not a connection error.
-                if (IsPortDisabled(Properties.Settings.Default.USBPort2))
-                {
-                    e.SuppressKeyPress = true;
-                    return;
-                }
-
-                if (lbcomportChk2.Text == "Connected Port2" & lb_Mixlog02.Text != "")
+                // Allow material lookup with the port disabled, without starting a mix.
+                if (IsPortDisabled(Properties.Settings.Default.USBPort2) ||
+                    (lbcomportChk2.Text == "Connected Port2" & lb_Mixlog02.Text != ""))
                 {
                     if (qrLoopCountp2 < 30)
                     {
@@ -3766,7 +3770,8 @@ namespace DB_MixPage
                                     data.opidinputp2 = rd.GetValue(0).ToString();
                                     lab_OpNop2.Text = data.opidinputp2;
                                     g.SaveLog2(Properties.Settings.Default.MCNop2 + " INPUT OP NO [" + data.opidinputp2 + "]");
-                                    pic_StartMixp2.Enabled = true;
+                                    // A material lookup does not authorize mixing without hardware.
+                                    pic_StartMixp2.Enabled = !IsPortDisabled(Properties.Settings.Default.USBPort2);
                                     //serialPort2.Write("9");
                                     //serialPort2.Write("1");
                                     //serialPort2.Write("4");
@@ -3968,6 +3973,13 @@ namespace DB_MixPage
 
         private void pic_StartMixp2_Click(object sender, EventArgs e)
         {
+            // Do not create or complete a mixing record while the machine port is disabled.
+            if (IsPortDisabled(Properties.Settings.Default.USBPort2))
+            {
+                MessageBox.Show("Machine port is disabled. Mixing is unavailable.", "DBMix", MessageBoxButtons.OK, MessageBoxIcon.Information);
+                return;
+            }
+
             pic_StartMixp2.Enabled = false;
             pic_StartMixp2.Image = Properties.Resources.StartGray;
             pic_StartMixp2.Image = Properties.Resources.StartGreen;
@@ -4861,6 +4873,13 @@ namespace DB_MixPage
 
         private void pic_EndMixp2_Click(object sender, EventArgs e)
         {
+            // Do not create or complete a mixing record while the machine port is disabled.
+            if (IsPortDisabled(Properties.Settings.Default.USBPort2))
+            {
+                MessageBox.Show("Machine port is disabled. Mixing is unavailable.", "DBMix", MessageBoxButtons.OK, MessageBoxIcon.Information);
+                return;
+            }
+
             using (SqlConnection con = new SqlConnection(Properties.Settings.Default.DBxDBConnectionString))
             {
                 try
