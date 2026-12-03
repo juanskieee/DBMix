@@ -1,0 +1,48 @@
+﻿<?xml version='1.0' encoding='utf-8'?>
+<SettingsFile xmlns="http://schemas.microsoft.com/VisualStudio/2004/01/settings" CurrentProfile="(Default)" GeneratedClassNamespace="DB_MixPage.Properties" GeneratedClassName="Settings">
+  <Profiles />
+  <Settings>
+    <Setting Name="MCNo" Type="System.String" Scope="User">
+      <Value Profile="(Default)">DB-MIX-01</Value>
+    </Setting>
+    <Setting Name="ConditionType" Type="System.String" Scope="User">
+      <Value Profile="(Default)">Mix</Value>
+    </Setting>
+    <Setting Name="APCSProDBConnectionString" Type="(Connection string)" Scope="Application">
+      <DesignTimeValue Profile="(Default)">&lt;?xml version="1.0" encoding="utf-16"?&gt;
+&lt;SerializableConnectionString xmlns:xsd="http://www.w3.org/2001/XMLSchema" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"&gt;
+  &lt;ConnectionString&gt;Data Source=172.26.220.152;Initial Catalog=DBx;Persist Security Info=True;User ID=sa;Password=XL7PRODB2020!&lt;/ConnectionString&gt;
+&lt;/SerializableConnectionString&gt;</DesignTimeValue>
+      <Value Profile="(Default)">Data Source=172.26.220.152;Initial Catalog=DBx;Persist Security Info=True;User ID=sa;Password=XL7PRODB2020!</Value>
+    </Setting>
+    <Setting Name="DataPath" Type="System.String" Scope="User">
+      <Value Profile="(Default)">D:\LOD\DB MixPage\DB MixPage\bin\Debug\SaveState</Value>
+    </Setting>
+    <Setting Name="MCNop2" Type="System.String" Scope="User">
+      <Value Profile="(Default)">DB-MIX-02</Value>
+    </Setting>
+    <Setting Name="SPCConnectionString" Type="(Connection string)" Scope="Application">
+      <DesignTimeValue Profile="(Default)">&lt;?xml version="1.0" encoding="utf-16"?&gt;
+&lt;SerializableConnectionString xmlns:xsd="http://www.w3.org/2001/XMLSchema" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"&gt;
+  &lt;ConnectionString&gt;Data Source=172.26.220.152;Initial Catalog=rohmdb;Persist Security Info=True;User ID=sa;Password=XL7PRODB2020!&lt;/ConnectionString&gt;
+&lt;/SerializableConnectionString&gt;</DesignTimeValue>
+      <Value Profile="(Default)">Data Source=172.26.220.152;Initial Catalog=rohmdb;Persist Security Info=True;User ID=sa;Password=XL7PRODB2020!</Value>
+    </Setting>
+    <Setting Name="DBxDBConnectionString" Type="(Connection string)" Scope="Application">
+      <DesignTimeValue Profile="(Default)">&lt;?xml version="1.0" encoding="utf-16"?&gt;
+&lt;SerializableConnectionString xmlns:xsd="http://www.w3.org/2001/XMLSchema" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"&gt;
+  &lt;ConnectionString&gt;Data Source=172.26.220.152;Initial Catalog=DBx;Persist Security Info=True;User ID=sa;Password=XL7PRODB2020!&lt;/ConnectionString&gt;
+&lt;/SerializableConnectionString&gt;</DesignTimeValue>
+      <Value Profile="(Default)">Data Source=172.26.220.152;Initial Catalog=DBx;Persist Security Info=True;User ID=sa;Password=XL7PRODB2020!</Value>
+    </Setting>
+    <Setting Name="IP_DBx" Type="System.String" Scope="User">
+      <Value Profile="(Default)">172.26.220.152</Value>
+    </Setting>
+    <Setting Name="USBPort1" Type="System.String" Scope="User">
+      <Value Profile="(Default)">DISABLE</Value>
+    </Setting>
+    <Setting Name="USBPort2" Type="System.String" Scope="User">
+      <Value Profile="(Default)">COM2</Value>
+    </Setting>
+  </Settings>
+</SettingsFile>
