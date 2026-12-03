@@ -1016,6 +1016,13 @@ namespace DB_MixPage
             TextBox tbx = (TextBox)sender;
             if (e.KeyCode == Keys.Enter)
             {
+                // An intentionally disabled port is not a connection error.
+                if (IsPortDisabled(Properties.Settings.Default.USBPort1))
+                {
+                    e.SuppressKeyPress = true;
+                    return;
+                }
+
                 //เปิด คืนด้วย
                 if (lbcomportChk.Text == "Connected Port1" & lb_Mixlog01.Text != "")
                 {
@@ -2918,6 +2925,13 @@ namespace DB_MixPage
             TextBox tbx = (TextBox)sender;
             if (e.KeyCode == Keys.Enter)
             {
+                // An intentionally disabled port is not a connection error.
+                if (IsPortDisabled(Properties.Settings.Default.USBPort2))
+                {
+                    e.SuppressKeyPress = true;
+                    return;
+                }
+
                 if (lbcomportChk2.Text == "Connected Port2" & lb_Mixlog02.Text != "")
                 {
                     if (qrLoopCountp2 < 30)
