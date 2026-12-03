@@ -52,6 +52,7 @@
   </PropertyGroup>
   <PropertyGroup>
     <StartupObject>DB_MixPage.Program</StartupObject>
+    <ApplicationIcon>Resources\DBMix.ico</ApplicationIcon>
   </PropertyGroup>
   <ItemGroup>
     <Reference Include="System" />
@@ -126,6 +127,7 @@
   </ItemGroup>
   <ItemGroup>
     <Content Include=".gitignore" />
+    <Content Include="Resources\DBMix.ico" />
     <Content Include="Resources\EndGray.png" />
     <Content Include="Resources\EndRed.png" />
     <Content Include="Resources\IDcardResize.jpg" />
