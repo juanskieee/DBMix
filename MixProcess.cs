@@ -1227,7 +1227,7 @@ namespace DB_MixPage
                                         }
                                     }
                                     ////////////////////////เปิด ด้วย
-                                    if (hrTransacHour > 5 || dtTransacdate > 5)  // 0 kent
+                                    if (RestingTimeValidation.RequiresQcReview(TS, false))  // 0 kent
                                     {
                                         if (data.total == "15" && dtTransacdate > 2)
                                         {
@@ -3126,7 +3126,7 @@ namespace DB_MixPage
                                             return;
                                         }
                                     }
-                                    if (hrTransacHour > 5 || dtTransacdate > 0)
+                                    if (RestingTimeValidation.RequiresQcReview(TS, true))
                                     {
                                         if (data.totalp2 == "15" && dtTransacdate > 2)
                                         {

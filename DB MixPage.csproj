@@ -75,6 +75,7 @@
       <DependentUpon>Form1.cs</DependentUpon>
     </Compile>
     <Compile Include="Globalcass.cs" />
+    <Compile Include="RestingTimeValidation.cs" />
     <Compile Include="MixProcess.cs">
       <SubType>Form</SubType>
     </Compile>
